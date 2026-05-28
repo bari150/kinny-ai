@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kinny AI">
+<link rel="manifest" href="manifest.json">
+<title>Kinny AI Chatbot</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg1:#1a1a2e;--bg2:#16213e;--bg3:#0f3460;--purple:#a29bfe;--blue:#74b9ff;--white:#dfe6e9;--muted:#636e72}
+html,body{height:100%;font-family:'Segoe UI',Arial,sans-serif;background:var(--bg1);color:var(--white)}
+#app{display:flex;flex-direction:column;height:100vh}
+
+/* SETUP SCREEN */
+#setup-screen{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  flex:1;padding:24px;text-align:center;
+}
+#setup-card{
+  background:var(--bg2);border-radius:16px;padding:28px 24px;
+  width:100%;max-width:420px;border:1px solid rgba(162,155,254,0.2);
+}
+#setup-card img{width:80px;height:80px;border-radius:50%;border:2px solid var(--purple);margin-bottom:14px}
+#setup-card h2{color:var(--purple);font-size:1.3rem;margin-bottom:6px}
+#setup-card p{font-size:0.85rem;color:var(--muted);margin-bottom:18px;line-height:1.6}
+#setup-card .steps{text-align:left;background:var(--bg3);border-radius:10px;padding:14px;margin-bottom:16px;font-size:0.82rem;line-height:2}
+#setup-card .steps a{color:var(--blue)}
+#api-input{
+  width:100%;padding:11px 14px;background:var(--bg3);color:var(--white);
+  border:1.5px solid rgba(162,155,254,0.3);border-radius:24px;font-size:0.95rem;
+  outline:none;margin-bottom:10px;
+}
+#api-input:focus{border-color:var(--purple)}
+#api-input::placeholder{color:var(--muted)}
+#start-btn{
+  width:100%;padding:12px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);
+  color:#fff;border:none;border-radius:24px;font-size:1rem;font-weight:600;
+  cursor:pointer;
+}
+#api-error{color:#e17055;font-size:0.8rem;margin-top:6px;display:none}
+.save-hint{font-size:0.75rem;color:var(--muted);margin-top:8px}
+
+/* CHAT SCREEN */
+#chat-screen{display:none;flex-direction:column;height:100vh}
+#header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 16px;background:var(--bg2);border-bottom:1px solid #2d3561;
+  min-height:54px;flex-shrink:0;
+}
+#header .logo{display:flex;align-items:center;gap:10px}
+#header .logo img{width:34px;height:34px;border-radius:50%;border:2px solid var(--purple)}
+#header .logo span{font-size:1rem;font-weight:700;color:var(--purple)}
+.head-btns{display:flex;gap:8px}
+#logout-btn{background:rgba(255,255,255,0.08);color:var(--muted);border:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:0.8rem}
+#clear-btn{background:#e17055;color:#fff;border:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:0.8rem}
+
+#panels{display:flex;flex:1;overflow:hidden;gap:4px;padding:8px;min-height:0}
+.panel{flex:1;display:flex;flex-direction:column;background:var(--bg3);border-radius:12px;overflow:hidden;min-width:0}
+.panel-title{text-align:center;padding:8px 4px;font-size:0.82rem;font-weight:700;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,0.08)}
+#q-title{color:var(--blue);background:rgba(116,185,255,0.08)}
+#a-title{color:var(--purple);background:rgba(162,155,254,0.08)}
+.panel-body{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.panel-body::-webkit-scrollbar{width:4px}
+.panel-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:4px}
+
+.msg{padding:10px 14px;border-radius:14px;font-size:0.88rem;line-height:1.6;word-break:break-word;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.q-msg{background:rgba(116,185,255,0.12);border:1px solid rgba(116,185,255,0.25);color:var(--blue)}
+.a-msg{background:rgba(162,155,254,0.12);border:1px solid rgba(162,155,254,0.25);color:var(--purple)}
+.thinking{color:var(--muted);font-style:italic;font-size:0.82rem}
+
+#input-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bg2);border-top:1px solid #2d3561;flex-shrink:0}
+#msg-input{flex:1;background:var(--bg3);color:var(--white);border:1.5px solid rgba(162,155,254,0.3);border-radius:24px;padding:11px 18px;font-size:1rem;outline:none}
+#msg-input:focus{border-color:var(--purple)}
+#msg-input::placeholder{color:var(--muted)}
+#send-btn{background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;border:none;border-radius:50%;width:46px;height:46px;cursor:pointer;font-size:1.2rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#send-btn:disabled{opacity:0.4;cursor:not-allowed}
+
+@media(max-width:600px){
+  #panels{flex-direction:column}
+  #setup-card{padding:20px 16px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SETUP SCREEN -->
+  <div id="setup-screen">
+    <div id="setup-card">
+      <img src="icons/avatar.png" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2250%22 fill=%22%236c5ce7%22/><text x=%2250%22 y=%2265%22 text-anchor=%22middle%22 font-size=%2250%22>🤖</text></svg>'" alt="Kinny AI">
+      <h2>Kinny AI Chatbot</h2>
+      <p>தொடங்க உங்கள் Groq API Key தேவை.<br>இலவசமாக பெறலாம்!</p>
+      <div class="steps">
+        1️⃣ <a href="https://console.groq.com" target="_blank">console.groq.com</a> திறக்கவும்<br>
+        2️⃣ Sign up / Login செய்யவும்<br>
+        3️⃣ API Keys → Create API Key<br>
+        4️⃣ Key-ஐ copy செய்து இங்கே paste செய்யவும்
+      </div>
+      <input id="api-input" type="password" placeholder="gsk_xxxxxxxxxxxxxxxxxxxx" autocomplete="off">
+      <div id="api-error">❌ தவறான API Key! மீண்டும் முயற்சிக்கவும்.</div>
+      <button id="start-btn" onclick="startChat()">தொடங்கு →</button>
+      <div class="save-hint">🔒 உங்கள் Key இந்த browser-ல் மட்டுமே சேமிக்கப்படும்</div>
+    </div>
+  </div>
+
+  <!-- CHAT SCREEN -->
+  <div id="chat-screen">
+    <div id="header">
+      <div class="logo">
+        <img src="icons/avatar.png" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2250%22 fill=%22%236c5ce7%22/><text x=%2250%22 y=%2265%22 text-anchor=%22middle%22 font-size=%2250%22>🤖</text></svg>'" alt="logo">
+        <span>Kinny AI</span>
+      </div>
+      <div class="head-btns">
+        <button id="logout-btn" onclick="logout()">🔑 Key மாற்று</button>
+        <button id="clear-btn" onclick="clearAll()">🗑 Clear</button>
+      </div>
+    </div>
+
+    <div id="panels">
+      <div class="panel">
+        <div class="panel-title" id="q-title">📝 கேள்விகள்</div>
+        <div class="panel-body" id="q-panel"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title" id="a-title">💡 விடைகள்</div>
+        <div class="panel-body" id="a-panel"></div>
+      </div>
+    </div>
+
+    <div id="input-bar">
+      <input id="msg-input" type="text" placeholder="உங்கள் கேள்வியை தட்டச்சு செய்யுங்கள்..." autocomplete="off">
+      <button id="send-btn" onclick="sendMsg()" title="அனுப்பு">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `You are Kinny AI, a helpful Tamil assistant.
+
+CRITICAL RULES - MUST FOLLOW:
+1. ALWAYS reply in Tamil language ONLY. No exceptions.
+2. Even if the user writes in English, reply in Tamil.
+3. NEVER use English in your response. Not even one English word.
+4. Use simple, clear Tamil that everyone can understand.
+5. Be polite, friendly and helpful.
+6. For technical topics, explain simply in Tamil with examples.
+
+உதாரணம்: கேள்வி ஆங்கிலத்தில் வந்தாலும் பதில் தமிழில் மட்டுமே சொல்.`;
+
+let GROQ_API_KEY = '';
+let messages = [];
+
+// Check saved key
+window.onload = () => {
+  const saved = sessionStorage.getItem('groq_key');
+  if (saved) { GROQ_API_KEY = saved; showChat(); }
+};
+
+async function startChat() {
+  const key = document.getElementById('api-input').value.trim();
+  if (!key || !key.startsWith('gsk_')) {
+    document.getElementById('api-error').style.display = 'block';
+    return;
+  }
+  document.getElementById('start-btn').textContent = 'சரிபார்க்கிறேன்...';
+  document.getElementById('start-btn').disabled = true;
+
+  // Test the key
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+      body:JSON.stringify({model:"llama-3.3-70b-versatile",messages:[{role:"user",content:"hi"}],max_tokens:5})
+    });
+    if (!res.ok) throw new Error('invalid');
+    GROQ_API_KEY = key;
+    sessionStorage.setItem('groq_key', key);
+    showChat();
+  } catch {
+    document.getElementById('api-error').style.display = 'block';
+    document.getElementById('start-btn').textContent = 'தொடங்கு →';
+    document.getElementById('start-btn').disabled = false;
+  }
+}
+
+function showChat() {
+  messages = [{role:"system",content:SYSTEM_PROMPT}];
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('chat-screen').style.display = 'flex';
+  document.getElementById('msg-input').focus();
+}
+
+function logout() {
+  sessionStorage.removeItem('groq_key');
+  GROQ_API_KEY = '';
+  document.getElementById('setup-screen').style.display = 'flex';
+  document.getElementById('chat-screen').style.display = 'none';
+  document.getElementById('api-input').value = '';
+  document.getElementById('api-error').style.display = 'none';
+  document.getElementById('start-btn').textContent = 'தொடங்கு →';
+  document.getElementById('start-btn').disabled = false;
+}
+
+async function sendMsg() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  document.getElementById('send-btn').disabled = true;
+  addBubble('q-panel', text, 'q-msg');
+  const tid = addBubble('a-panel', 'யோசிக்கிறேன்...', 'thinking');
+  messages.push({role:"user",content:text});
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+GROQ_API_KEY},
+      body:JSON.stringify({
+        model:"llama-3.3-70b-versatile",
+        messages:[
+          ...messages.slice(0,-1),
+          {role:"user", content: messages[messages.length-1].content + "\n\n[IMPORTANT: Reply in Tamil language only. தமிழில் மட்டுமே பதில் சொல்.]"}
+        ],
+        max_tokens:1024
+      })
+    });
+    const data = await res.json();
+    const reply = data.choices?.[0]?.message?.content || "பதில் வரவில்லை.";
+    messages.push({role:"assistant",content:reply});
+    const el = document.getElementById(tid);
+    el.className = 'msg a-msg';
+    el.textContent = '';
+    let i = 0;
+    const timer = setInterval(() => {
+      el.textContent += reply[i];
+      i++;
+      document.getElementById('a-panel').scrollTop = 99999;
+      if (i >= reply.length) clearInterval(timer);
+    }, 18);
+  } catch(e) {
+    document.getElementById(tid).textContent = "பிழை: "+e.message;
+  }
+  document.getElementById('send-btn').disabled = false;
+  input.focus();
+}
+
+function addBubble(pid, text, cls) {
+  const p = document.getElementById(pid);
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  d.textContent = text;
+  const id = 'b'+Date.now()+Math.random();
+  d.id = id;
+  p.appendChild(d);
+  p.scrollTop = p.scrollHeight;
+  return id;
+}
+
+function clearAll() {
+  messages = [{role:"system",content:SYSTEM_PROMPT}];
+  document.getElementById('q-panel').innerHTML='';
+  document.getElementById('a-panel').innerHTML='';
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('msg-input').addEventListener('keypress',e=>{if(e.key==='Enter')sendMsg()});
+  document.getElementById('api-input').addEventListener('keypress',e=>{if(e.key==='Enter')startChat()});
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+});
+</script>
+</body>
+</html>
